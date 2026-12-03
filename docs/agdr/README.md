@@ -51,6 +51,11 @@ Ein AgDR hält Kontext, Entscheidung, Herkunft, Alternativen, Folgen und überpr
 | [AgDR-0053](0053-mobile-neuordnung-und-gemeinsame-erfassung.md) | Für dich, schnelles Eingabeformular, Kalenderansichten und Vorsorgeeinstieg | Umgesetzt |
 | [AgDR-0054](0054-wissen-und-zeitbezogene-lesetipps.md) | Sichtbarer Wissenszugang, lokale Artikel und SSW-bezogene Lesetipps an Terminen | Umgesetzt, medizinische Fachabnahme offen |
 | [AgDR-0055](0055-einheitliches-selektives-teilen.md) | Ein Teileinstieg, vier Inhaltsgruppen, Haupt-/Mitlesegerät und geführter QR-Empfang | Umgesetzt, physischer Smartphone-Test offen |
+| [AgDR-0056](0056-kompakter-kalender-terminaktionen-und-pdf-stand.md) | Farbige Kalenderphasen, Tageslisten ohne Popup, klare Terminaktionen und Stand im Termin-PDF | Teilweise weitergeführt in AgDR-0057 und AgDR-0058 |
+| [AgDR-0057](0057-terminbezogenes-drucklayout-und-ruhigere-legende.md) | Eigener Drucktitel, kompakte Tabelle, Schreibraum-Option und kürzere Kalenderlegende | Umgesetzt; Kalendergestaltung weitergeführt in AgDR-0058 |
+| [AgDR-0058](0058-ruhiger-kalender-und-stabile-notizaktionen.md) | Rahmenloser Monatskalender, zusammenhängende Vorsorgebänder und ruhige Notizen mit stabilem Aktionsmenü | Umgesetzt, Nutzerabnahme und physische Geräteprüfung offen |
+| [AgDR-0059](0059-dezente-tagesflaechen-und-staerkere-trimesterfarben.md) | Dezente Abgrenzung der Tage und kräftigere Trimesterfarben bei unveränderten Vorsorgebändern | Umgesetzt; Tagesgestaltung aus AgDR-0058 nachjustiert, Nutzerabnahme offen |
+| [AgDR-0060](0060-einheitliche-stabile-termin-und-notizaktionen.md) | Gemeinsames Menü und einheitliches Archivieren für Termine und Notizen ohne Verschieben der Aktionen | Umgesetzt; Termin-, eingebettete Notiz- und Sammlungsaktionen geprüft, Nutzerabnahme offen |
 
 Die Nummern **0030–0039** sind in AgDR-0041 zusammengeführt; ihre vollständigen Texte und Prüfnachweise stehen dort im aufklappbaren Verlauf. Die Nummern bleiben reserviert.
 

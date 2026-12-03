@@ -24,3 +24,30 @@ test('appointment sheet receives only selected data; omitted appointment metadat
   const projected=projectReport([],{from:'2026-11-01',to:'2026-12-01',fields:['careNotes'],care});
   const html=appointmentDocument(projected);assert.match(html,/Gewählte Frage/);assert.doesNotMatch(html,/OMITTED_LOCATION|PRIVATE_LOCATION_TITLE|privateKey|appointmentId/);
 });
+
+test('chosen document title is independent from omitted appointment metadata and is escaped in HTML', async () => {
+  const report={...structuredClone(base),title:'SYNTHETIC_TITLE'};
+  const html=appointmentDocument(report);
+  assert.match(html,/<h1>SYNTHETIC_TITLE<\/h1>/);
+  assert.doesNotMatch(html,/PRIVATE_LOCATION|appointmentId|createdAt/);
+  const raw=new TextDecoder('latin1').decode(await createAppointmentPdf(report,font));
+  assert.match(raw,/\/Title \(SYNTHETIC_TITLE\)/);
+  report.title='<script>unsafe()</script>';
+  assert.match(appointmentDocument(report),/&lt;script&gt;unsafe\(\)&lt;\/script&gt;/);
+  assert.doesNotMatch(appointmentDocument(report),/<script>/);
+});
+test('explicitly removed heading never falls back to the original appointment title',()=>{
+  const report={...structuredClone(base),title:'',appointments:[{title:'ORIGINAL_PRIVATE_TITLE',date:'2026-11-25',time:'',provider:'Gynäkologie',location:''}]};
+  const html=appointmentDocument(report);
+  assert.match(html,/<h1>Mein Termin<\/h1>/);assert.doesNotMatch(html,/ORIGINAL_PRIVATE_TITLE/);
+});
+test('a blank worksheet and two short questions each fit a single page without losing selected answers',async()=>{
+  const cases=[{...structuredClone(base),title:'Synthetischer Termin',careNotes:[]},{...structuredClone(base),title:'Synthetischer Termin',careNotes:[...structuredClone(base.careNotes),{...structuredClone(base.careNotes[0]),text:'Zweite synthetische Frage?',answer:'Ausgewählte Antwort.'}]}];
+  for(const report of cases){const before=JSON.stringify(report);const raw=new TextDecoder('latin1').decode(await createAppointmentPdf(report,font));assert.equal([...raw.matchAll(/\/Type \/Page\b/g)].length,1);assert.equal(JSON.stringify(report),before);}
+  assert.match(appointmentDocument(cases[1]),/Ausgewählte Antwort/);
+});
+test('compact output removes writing lines while preserving the chosen questions and answers',async()=>{
+  const report={...structuredClone(base),title:'Synthetische Beratung',writingSpace:false};
+  const html=appointmentDocument(report);assert.doesNotMatch(html,/class="answer-space"/);assert.match(html,/Rückfragen für die Ärztin/);assert.match(html,/Ärztlich besprochen/);
+  const bytes=await createAppointmentPdf(report,font);assert.ok(bytes.length>1000);
+});

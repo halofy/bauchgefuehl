@@ -2,14 +2,14 @@ import { pregnancyAgeLabel } from './pregnancy.js';
 import { setupDayPress } from './day-press.js';
 import { formatText } from './text-format.js';
 import { todayISO, addDays, dayNumber, formatDate } from './dates.js';
-import { pregnancyTimeline, gestationOnDate, dateForSsw, monthStart, shiftMonth, monthDays, timelineEvents, eventsOnDate, entriesOnDate, upcomingEvents, weekRanges, calendarReflectionPeriod } from './calendar.js';
+import { pregnancyTimeline, gestationOnDate, dateForSsw, monthStart, shiftMonth, monthDays, timelineEvents, eventsOnDate, entriesOnDate, upcomingEvents, weekRanges, calendarReflectionPeriod, trimesterOnDate, carePalette, calendarCareBands } from './calendar.js';
 import { symptomOptions, isCheckinEntry } from './journal.js';
 import { readCheckin, CHECKIN_FIELDS, checkinValue, isCheckinMetric } from './checkin.js';
 import { symptomMentions } from './reflection.js';
 import { setupReflection } from './reflection-ui.js';
 import { normalizeCare, appointmentsOnDate, PROVIDERS, careCollection } from './care.js';
 
-export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJournal, getChecks, getBirthDate = () => null, getCare = normalizeCare, addAppointment, openAppointmentNotes, openAppointment, openCare, canEdit, addEntry, editEntry, showEntries, showReflection, showWeek, showGuide }) {
+export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJournal, getChecks, getBirthDate = () => null, getCare = normalizeCare, addAppointment, openAppointmentNotes, openAppointment, editAppointment, openCare, canEdit, addEntry, editEntry, showEntries, showReflection, showWeek, showGuide }) {
   const $ = id => document.getElementById(id);
   const node = (tag, className = '', text = '') => { const element = document.createElement(tag); element.className = className; element.textContent = text; return element; };
   let selected = getToday();
@@ -18,7 +18,7 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
   let timeline;
   let events = [];
   let symptom = '';
-  let showCare = false;
+  let showCare = true;
   let showSymptoms = false;
   let pickerKey = '';
   const ssw = age => pregnancyAgeLabel(age, true);
@@ -42,6 +42,10 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
   $('calendar-view-toggle').addEventListener('click', () => switchView('month'));
   $('week-view-toggle').addEventListener('click', () => switchView('week'));
   $('calendar-open-reflection').addEventListener('click', showReflection);
+  $('calendar-help-toggle').addEventListener('click', () => {
+    const open = $('calendar-help-content').hidden;
+    $('calendar-help-content').hidden = !open; $('calendar-help-toggle').setAttribute('aria-expanded', String(open));
+  });
   $('calendar-symptom').addEventListener('change', event => { symptom = event.target.value; render(); });
   $('calendar-show-care').addEventListener('change', event => { showCare = event.target.checked; render(); });
   $('calendar-show-symptoms').addEventListener('change', event => { showSymptoms = event.target.checked; render(); });
@@ -67,26 +71,16 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
     render();
     if (focus) focusDay();
   }
-  const dayDialog = $('calendar-day-dialog');
   const optionsDialog = $('calendar-options-dialog');
   function openDay(date = selected) {
     if (document.querySelector('dialog[open]')) return;
     choose(date);
-    dayDialog.showModal();
-    $('calendar-day-close').focus();
+    $('calendar-selected-card').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    $('calendar-selected-date').focus({ preventScroll: true });
   }
   function focusDay() {
     const container = view === 'month' ? $('calendar-days') : $('reflection-days');
     container.querySelector(`[data-calendar-date="${selected}"]`)?.focus({ preventScroll: true });
-  }
-  $('calendar-day-open').addEventListener('click', () => openDay());
-  $('calendar-day-close').addEventListener('click', () => dayDialog.close());
-  dayDialog.addEventListener('close', () => {
-    if (!$('kalender').classList.contains('mobile-inactive') && !document.querySelector('dialog[open]') &&
-        !document.activeElement?.closest('button, summary')) focusDay();
-  });
-  function fromDay(action) {
-    return () => { dayDialog.close(); action(); };
   }
   $('calendar-options-open').addEventListener('click', () => {
     $('calendar-error').hidden = true;
@@ -152,6 +146,7 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
       : event.category === 'conditional' ? ' · falls zutreffend' : '';
     copy.append(node('strong', '', event.title), node('span', '', dates + qualifier));
     header.append(copy);
+    if (event.type === 'care') card.style.setProperty('--care-color', carePalette(event).color);
     card.append(header);
     const checked = getChecks()[event.id] === true;
     const category = event.category === 'optional' ? 'Freiwillige Diagnostik'
@@ -164,7 +159,7 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
     }
     if (event.extraSource) { const link=node('a','source-link','G-BA · Voraussetzungen und Kassenleistung');link.href=event.extraSource;link.target='_blank';link.rel='noopener noreferrer';card.append(link); }
     if(event.reviewed)card.append(node('p','care-item-meta',`Redaktionell geprüft: ${shortDate(event.reviewed)}`));
-    if (event.date !== date && event.date >= getToday()) card.append(button('Im Kalender ansehen', fromDay(() => choose(event.date, true))));
+    if (event.date !== date && event.date >= getToday()) card.append(button('Im Kalender ansehen', () => choose(event.date, true)));
     return card;
   }
 
@@ -175,15 +170,13 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
     const ageLabel = afterBirth(selected) ? `Nach der Geburt · ${dateAge(selected, age)}` : pregnancyAgeLabel(age);
     $('calendar-selected-date').textContent = dayLabel;
     $('calendar-selected-ssw').textContent = ageLabel;
-    $('calendar-day-dialog-title').textContent = dayLabel;
-    $('calendar-day-dialog-ssw').textContent = ageLabel;
     const dayEvents = eventsOnDate(events, selected);
     const eventList = $('calendar-day-events'); eventList.replaceChildren();
     if(age.status === 'beyond' && !afterBirth(selected)) eventList.append(node('p','calendar-limit-note','Die SSW-Anzeige endet bei 42+0. Falls du noch schwanger bist, kontaktiere dein Geburtsteam und kläre Datierung und weiteres Vorgehen. Eine Geburt wird nicht automatisch eingetragen.'));
     if (!afterBirth(selected) && age.status === 'ongoing' && age.days === 0) eventList.append(node('p', 'calendar-week-start', `Eine neue Woche beginnt: ${age.weekNumber}. SSW (${age.weeks}+0).`));
     for (const event of dayEvents) eventList.append(eventCard(event, selected));
     if (!dayEvents.length) eventList.append(node('p', 'calendar-empty', 'Für diesen Tag ist kein Vorsorgefenster oder Meilenstein hinterlegt.'));
-    $('calendar-open-guide').onclick = fromDay(() => showGuide(selected));
+    $('calendar-open-guide').onclick = () => showGuide(selected);
     const care = getCare();
     const appointments = care ? appointmentsOnDate(care, selected) : [];
     const apptList = $('calendar-day-appointments'); apptList.replaceChildren();
@@ -191,33 +184,24 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
       const card = node('article', 'calendar-appointment-card');
       card.append(node('p', 'eyebrow', PROVIDERS[appointment.provider]), node('h4', '', appointment.title), node('p', '', appointment.time ? `${appointment.time} Uhr${appointment.location ? ' · ' + appointment.location : ''}` : 'Uhrzeit noch offen'));
       const notes = careCollection(care, { appointmentId: appointment.id });
-      card.append(node('p', 'care-item-meta', `${notes.length} Notizen · ${notes.filter(note => note.kind === 'qa' && !note.discussed).length} offene Fragen`));
+      if (!notes.length) card.append(node('p', 'care-item-meta', 'Noch keine Fragen oder Notizen.'));
       if (notes.length) {
-        const details = document.createElement('details'); details.append(node('summary', '', 'Notizen & Antworten lesen'));
+        const details = document.createElement('details'); details.append(node('summary', '', `${notes.length} ${notes.length === 1 ? 'Notiz' : 'Notizen'} · ${notes.filter(note => note.kind === 'qa' && !note.discussed).length} ${notes.filter(note => note.kind === 'qa' && !note.discussed).length === 1 ? 'offene Frage' : 'offene Fragen'}`));
         for (const note of notes) { const block = node('div', 'calendar-appointment-note'); block.append(formatted(note.text)); if (note.answer) block.append(formatted('Antwort:\n' + note.answer)); if (note.nextSteps) block.append(formatted('Nächste Schritte:\n' + note.nextSteps)); block.append(node('p', 'care-item-meta', note.discussed ? 'Besprochen' : 'Noch nicht als besprochen markiert')); details.append(block); }
         card.append(details);
       }
-      if (canEdit()) card.append(button('Notiz / Frage ergänzen', fromDay(() => openAppointmentNotes(appointment.id))));
-      card.append(button('Terminmappe öffnen', fromDay(() => openAppointment(appointment.id)))); apptList.append(card);
+      const actions = node('div', 'appointment-main-actions');
+      if (canEdit()) {
+        const edit = button('Bearbeiten', () => editAppointment(appointment.id), 'button button-outline button-compact calendar-edit-appointment');
+        card.prepend(edit);
+        actions.append(button('Frage / Notiz', () => openAppointmentNotes(appointment.id), 'button button-soft button-compact'));
+      }
+      actions.append(button('Terminmappe →', () => openAppointment(appointment.id), 'button button-outline button-compact')); card.append(actions); apptList.append(card);
     }
     if (!appointments.length) apptList.append(node('p', 'calendar-empty', care ? 'Kein eigener Termin an diesem Tag.' : 'Termindaten nicht lesbar – bitte den Bereich Vorsorge prüfen.'));
     $('calendar-add-appointment').disabled = !canEdit() || !care;
-    $('calendar-add-appointment').onclick = fromDay(() => addAppointment(selected));
+    $('calendar-add-appointment').onclick = () => addAppointment(selected);
     const entries = entriesOnDate(getJournal(), selected);
-    const items = [];
-    if (appointments.length) {
-      const first = appointments[0];
-      const label = [first.time ? `${first.time} Uhr` : '', first.title].filter(Boolean).join(' · ');
-      items.push(`${label}${appointments.length > 1 ? ` · +${appointments.length - 1}` : ''}`);
-    }
-    if (entries.length) items.push(`${entries.length} ${entries.length === 1 ? 'Journaleintrag' : 'Journaleinträge'}`);
-    if (dayEvents.length) {
-      const starting = dayEvents.find(event => event.date === selected);
-      const otherCount = dayEvents.length - Number(!!starting);
-      if (starting) items.push(starting.title);
-      if (otherCount) items.push(`${otherCount} ${starting ? 'weitere ' : ''}${otherCount === 1 ? 'Vorsorgehinweis' : 'Vorsorgehinweise'}`);
-    }
-    $('calendar-day-preview').replaceChildren(...(items.length ? items : ['Keine Termine oder Einträge']).map(label => node('li', '', label)));
     $('calendar-entry-count').textContent = `${entries.length} ${entries.length === 1 ? 'Journaleintrag' : 'Journaleinträge'}`;
     const list = $('calendar-day-journal'); list.replaceChildren();
     for (const entry of entries) {
@@ -234,16 +218,16 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
       const otherMetrics = entry.metrics.filter(metric => !isCheckinMetric(entry, metric));
       if (otherMetrics.length) card.append(node('p', 'calendar-entry-metrics', otherMetrics.map(m => `${m.label}: ${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 }).format(m.value)} ${m.unit}`.trim()).join(' · ')));
       if (entry.tags.length) card.append(node('p', 'calendar-entry-tags', entry.tags.map(tag => '#' + tag).join(' ')));
-      if (canEdit()) card.append(button('Eintrag bearbeiten', fromDay(() => editEntry(entry.id))));
+      if (canEdit()) card.append(button('Eintrag bearbeiten', () => editEntry(entry.id)));
       list.append(card);
     }
     if (!entries.length) list.append(node('p', 'calendar-empty', selected > getToday() ? 'Dieser Tag liegt noch vor dir. Persönliche Beobachtungen kannst du bis einschließlich heute erfassen.' : 'Für diesen Tag gibt es noch keinen Journaleintrag.'));
     const add = $('calendar-add-entry');
-    add.hidden = selected > getToday(); add.disabled = !canEdit(); add.onclick = fromDay(() => addEntry(selected));
+    add.hidden = selected > getToday(); add.disabled = !canEdit(); add.onclick = () => addEntry(selected);
     const measurements = $('calendar-add-measurements');
-    measurements.hidden = selected > getToday(); measurements.disabled = !canEdit(); measurements.onclick = fromDay(() => addEntry(selected, 'metrics'));
+    measurements.hidden = selected > getToday(); measurements.disabled = !canEdit(); measurements.onclick = () => addEntry(selected, 'metrics');
     $('calendar-open-journal').hidden = !entries.length;
-    $('calendar-open-journal').onclick = fromDay(() => showEntries(selected, selected));
+    $('calendar-open-journal').onclick = () => showEntries(selected, selected);
   }
 
   function render() {
@@ -276,33 +260,78 @@ export function setupCalendar({ getProfile, getToday = todayISO, getMode, getJou
     for (const entry of getJournal()) if (!entry.deletedAt) entryDates.set(entry.date, (entryDates.get(entry.date) || 0) + 1);
     const cells = monthDays(month);
     const lastDay = cells.findLastIndex(date => date.slice(0, 7) === month);
-    for (const date of cells.slice(0, Math.ceil((lastDay + 1) / 7) * 7)) {
-      const age = gestationOnDate(timeline, date);
-      const dayEvents = eventsOnDate(events, date);
-      const care = showCare && dayEvents.some(e => e.type === 'care');
-      const careStart = dayEvents.some(e => e.type === 'care' && e.date === date);
-      const point = dayEvents.some(e => e.type === 'point'); const entries = entryDates.get(date) || 0;
-      const labeledEvents = dayEvents.filter(event => event.type === 'point' || event.date === date || showCare);
-      const appointments = careData ? appointmentsOnDate(careData, date) : [];
-      const mentions = showSymptoms ? symptomMentions(entriesOnDate(getJournal(), date), symptom) : 0;
-      const day = button('', () => choose(date, true), 'calendar-day');
-      day.dataset.calendarDate = date; day.tabIndex = date === selected ? 0 : -1;
-      day.disabled = date.slice(0, 7) < '1900-01' || date.slice(0, 7) > '2200-12';
-      day.classList.toggle('other-month', date.slice(0, 7) !== month); day.classList.toggle('selected', date === selected); day.classList.toggle('has-care', care);
-      day.classList.toggle('has-symptom', mentions > 0);
-      if (date === today) { day.classList.add('is-today'); day.setAttribute('aria-current', 'date'); }
-      day.setAttribute('aria-pressed', String(date === selected));
-      day.setAttribute('aria-label', `${formatDate(date, { weekday: 'long' })} · ${afterBirth(date) ? 'Nach der Geburt · '+dateAge(date,age) : pregnancyAgeLabel(age)}${date === today ? ' · heute' : ''}${labeledEvents.length ? ' · ' + labeledEvents.map(e => e.title).join(', ') : ''}${entries ? ` · ${entries} ${entries === 1 ? 'Journaleintrag' : 'Journaleinträge'}` : ''}`);
-      if (mentions) day.setAttribute('aria-label', day.getAttribute('aria-label') + ` · ${mentions} Beobachtungen ${symptom ? 'zum ausgewählten Symptom' : 'mit Symptomen'}`);
-      if (appointments.length) day.setAttribute('aria-label', day.getAttribute('aria-label') + ` · ${appointments.length} eigene Termine: ${appointments.map(item => `${item.time} ${item.title}`).join(', ')}`);
-      day.append(node('span', 'calendar-day-number', String(Number(date.slice(8)))), node('span', 'calendar-day-ssw', dateAge(date,age)));
-      const markers = node('span', 'calendar-markers'); markers.setAttribute('aria-hidden', 'true');
-      if (careStart) markers.append(node('span', 'calendar-mark calendar-mark-care', 'V'));
-      if (appointments.length) markers.append(node('span', 'calendar-mark calendar-mark-appointment', appointments.length === 1 ? 'T' : `T${Math.min(appointments.length, 9)}${appointments.length > 9 ? '+' : ''}`));
-      if (point) markers.append(node('span', 'calendar-mark calendar-mark-point', '◆'));
-      if (entries) markers.append(node('span', 'calendar-mark calendar-mark-journal', entries === 1 ? 'J' : `J${Math.min(entries, 9)}${entries > 9 ? '+' : ''}`));
-      if (mentions) markers.append(node('span', 'calendar-mark calendar-mark-symptom', '•'));
-      day.append(markers); days.append(day);
+    const shownDates = cells.slice(0, Math.ceil((lastDay + 1) / 7) * 7);
+    for (const week of calendarCareBands(showCare ? events : [], shownDates)) {
+      const row = node('div', 'calendar-week');
+      const changes = week.dates.filter(date => [98, 196].includes(gestationOnDate(timeline, date).age) && trimesterOnDate(timeline, date, birth));
+      if (changes.length) {
+        const date = changes[0]; const label = node('p', 'calendar-trimester-change', `${trimesterOnDate(timeline,date,birth)}. Trimester ab ${shortDate(date)}`);
+        label.style.gridColumn = '1 / -1'; label.style.gridRow = '1'; row.append(label);
+      }
+      const dayRow = changes.length ? 2 : 1;
+      for (const [column, date] of week.dates.entries()) {
+        const age = gestationOnDate(timeline, date);
+        const dayEvents = eventsOnDate(events, date);
+        const careStart = dayEvents.some(e => e.type === 'care' && e.date === date);
+        const point = dayEvents.some(e => e.type === 'point'); const entries = entryDates.get(date) || 0;
+        const labeledEvents = dayEvents.filter(event => event.type === 'point' || event.date === date || showCare);
+        const appointments = careData ? appointmentsOnDate(careData, date) : [];
+        const mentions = showSymptoms ? symptomMentions(entriesOnDate(getJournal(), date), symptom) : 0;
+        const day = button('', () => choose(date, true), 'calendar-day');
+        const trimester = trimesterOnDate(timeline, date, birth);
+        if (trimester) day.dataset.trimester = trimester;
+        day.dataset.calendarDate = date; day.tabIndex = date === selected ? 0 : -1;
+        day.disabled = date.slice(0, 7) < '1900-01' || date.slice(0, 7) > '2200-12';
+        day.classList.toggle('other-month', date.slice(0, 7) !== month); day.classList.toggle('selected', date === selected);
+        day.classList.toggle('has-symptom', mentions > 0);
+        if (date === today) { day.classList.add('is-today'); day.setAttribute('aria-current', 'date'); }
+        day.setAttribute('aria-pressed', String(date === selected));
+        day.setAttribute('aria-label', `${formatDate(date, { weekday: 'long' })} · ${afterBirth(date) ? 'Nach der Geburt · '+dateAge(date,age) : pregnancyAgeLabel(age)}${trimester ? ' · '+trimester+'. Trimester' : ''}${date === today ? ' · heute' : ''}${labeledEvents.length ? ' · ' + labeledEvents.map(e => e.title).join(', ') : ''}${entries ? ` · ${entries} ${entries === 1 ? 'Journaleintrag' : 'Journaleinträge'}` : ''}`);
+        if (mentions) day.setAttribute('aria-label', day.getAttribute('aria-label') + ` · ${mentions} Beobachtungen ${symptom ? 'zum ausgewählten Symptom' : 'mit Symptomen'}`);
+        if (appointments.length) day.setAttribute('aria-label', day.getAttribute('aria-label') + ` · ${appointments.length} eigene Termine: ${appointments.map(item => `${item.time} ${item.title}`).join(', ')}`);
+        day.append(node('span', 'calendar-day-number', String(Number(date.slice(8)))), node('span', 'calendar-day-ssw', dateAge(date,age)));
+        const markers = node('span', 'calendar-markers'); markers.setAttribute('aria-hidden', 'true');
+        if (careStart) markers.append(node('span', 'calendar-mark calendar-mark-care', 'V'));
+        if (appointments.length) markers.append(node('span', 'calendar-mark calendar-mark-appointment', appointments.length === 1 ? 'T' : `T${Math.min(appointments.length, 9)}${appointments.length > 9 ? '+' : ''}`));
+        if (point) markers.append(node('span', 'calendar-mark calendar-mark-point', '◆'));
+        if (entries) markers.append(node('span', 'calendar-mark calendar-mark-journal', entries === 1 ? 'J' : `J${Math.min(entries, 9)}${entries > 9 ? '+' : ''}`));
+        if (mentions) markers.append(node('span', 'calendar-mark calendar-mark-symptom', '•'));
+        day.style.gridColumn = String(column + 1); day.style.gridRow = String(dayRow);
+        day.append(markers); row.append(day);
+      }
+      if (showCare) for (const [index, lane] of [...new Set(week.segments.map(item => item.lane))].sort((a,b) => a-b).entries()) {
+        const track = node('div', 'calendar-band-lane'); track.setAttribute('aria-hidden', 'true'); track.style.gridColumn = '1 / -1'; track.style.gridRow = String(dayRow + index + 1);
+        for (const segment of week.segments.filter(item => item.lane === lane)) {
+          const band = node('span', `calendar-care-band${segment.event.openEnded ? ' calendar-care-start' : ''}`);
+          band.style.gridColumn = `${segment.startColumn} / ${segment.endColumn}`;
+          band.style.setProperty('--care-wash', carePalette(segment.event).wash);
+          band.classList.toggle('band-begins', segment.startsHere); band.classList.toggle('band-ends', segment.endsHere);
+          track.append(band);
+        }
+        row.append(track);
+      }
+      days.append(row);
+    }
+    const phaseSummary = $('calendar-phase-summary'); phaseSummary.replaceChildren();
+    for (const phase of [...new Set(shownDates.filter(date => date.slice(0,7) === month).map(date => trimesterOnDate(timeline,date,birth)).filter(Boolean))]) {
+      const label = node('span', '', `${phase}. Trimester`); label.dataset.trimester = phase; phaseSummary.append(label);
+    }
+    const legend = $('calendar-window-legend'); legend.replaceChildren(); legend.hidden = !showCare;
+    if (showCare) {
+      const windows = events.filter(event => event.type === 'care' && event.date <= cells[lastDay] && event.endDate >= month + '-01' && (!event.openEnded || event.date.slice(0, 7) === month));
+      const main = node('div', 'calendar-window-primary');
+      const further = node('details', 'calendar-possibilities');
+      const starts = windows.filter(event => event.openEnded);
+      if (starts.length) further.append(node('summary', '', `Weitere Möglichkeiten ab diesem Monat (${starts.length})`), node('p', 'field-hint', 'Möglicher Beginn, kein vereinbarter Termin. Bedingungen stehen in den Tageshinweisen.'));
+      for (const event of windows) {
+        const item = button('', () => openDay(event.date < month+'-01' ? month+'-01' : event.date), 'calendar-window-key');
+        item.append(node('span', '', event.title), node('small', '', event.label));
+        item.style.setProperty('--care-color', carePalette(event).color); item.style.setProperty('--care-wash', carePalette(event).wash);
+        item.title = event.openEnded ? 'Markierung am Beginn, kein festes Enddatum' : `${shortDate(event.date)} – ${shortDate(event.endDate)}`;
+        (event.openEnded ? further : main).append(item);
+      }
+      if (main.children.length) legend.append(main);
+      if (starts.length) legend.append(further);
     }
     renderSelected();
     reflection.render();

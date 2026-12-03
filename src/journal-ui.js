@@ -13,7 +13,10 @@ export function setupJournal({ getJournal, canEdit, saveJournal, onSetup, notify
   let rows = [];
   let dirty = false;
   let filtered = [];
-  $('#journal-metric').parentElement.insertAdjacentHTML('afterend', '<div class="trend-controls"><label class="checkbox-label"><input id="trend-checkins" type="checkbox">Auch Check-in-Skalen anzeigen</label><label>Zeitraum<select id="trend-period"><option value="all">Alle gefilterten Messungen</option><option value="28">Letzte 28 Tage</option><option value="90">Letzte 90 Tage</option></select></label><label>Persönlicher Ausgangswert<select id="trend-baseline"><option value="">Erster Wert im Zeitraum</option></select></label><p id="trend-difference" class="field-hint"></p><label class="checkbox-label"><input id="trend-notes" type="checkbox">Notizen im Verlauf markieren</label><div id="trend-annotations"></div></div>');
+  $('#journal-metric').parentElement.insertAdjacentHTML('afterend', '<div class="trend-primary-controls"><label>Zeitraum<select id="trend-period"><option value="all">Alle Messungen</option><option value="28">Letzte 28 Tage</option><option value="90">Letzte 90 Tage</option></select></label></div>');
+  $('.journal-trend').insertAdjacentHTML('beforeend', '<p id="trend-difference" class="field-hint"></p><details class="trend-options"><summary>Darstellung anpassen</summary><div class="trend-controls"><label>Persönlicher Ausgangswert<select id="trend-baseline"><option value="">Erster Wert im Zeitraum</option></select></label><label class="checkbox-label"><input id="trend-checkins" type="checkbox">Auch Check-in-Skalen anzeigen</label><label class="checkbox-label"><input id="trend-notes" type="checkbox">Notizen im Verlauf markieren</label></div></details><div id="trend-annotations"></div>');
+  const metricControl = $('#journal-metric').parentElement;
+  const filters = node('div', 'trend-filter-row'); metricControl.before(filters); filters.append(metricControl, $('.trend-primary-controls'));
   $('#journal-filter-panel').open = false;
   const standardInputs = new Map(standardMetricKinds.map(kind => {
     const { label, unit } = METRICS[kind];

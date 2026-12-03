@@ -1,3 +1,4 @@
+import { APPOINTMENT_PREVIEW_STYLES } from '../src/appointment-report.js';
 import { cp, mkdir, rm, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 await rm('dist', { recursive: true, force: true });
@@ -5,6 +6,8 @@ await mkdir('dist');
 for (const path of ['index.html', 'styles.css', 'src', 'favicon.svg', 'manifest.webmanifest', 'icons', 'images/stages', '.nojekyll']) {
   await cp(path, `dist/${path}`, { recursive: true });
 }
+// One stylesheet source serves standalone print files and the CSP-safe app preview.
+await writeFile('dist/styles.css', (await readFile('dist/styles.css', 'utf8')) + '\n' + APPOINTMENT_PREVIEW_STYLES + '\n');
 const assets = (await readdir('dist', { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile() && entry.name !== '.nojekyll')
   .map(entry => './' + `${entry.parentPath}/${entry.name}`.replace(/^dist\//, '')).sort();

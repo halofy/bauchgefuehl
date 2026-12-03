@@ -94,3 +94,52 @@ export function upcomingEvents(events, from, limit = 6) {
 export function weekRanges(timeline) {
   return Array.from({ length: 42 }, (_, index) => ({ weekNumber: index + 1, ssw: `${index}+0–${index}+6`, date: addDays(timeline.start, index * 7), endDate: addDays(timeline.start, index * 7 + 6) }));
 }
+
+// Same presentation boundaries as calculatePregnancy: 14+0 and 28+0.
+export function trimesterOnDate(timeline, date, birthDate = null) {
+  const age = gestationOnDate(timeline, date);
+  return age.status !== 'ongoing' || (birthDate && date >= birthDate) ? null : age.age < 98 ? 1 : age.age < 196 ? 2 : 3;
+}
+export const CARE_PALETTES = {
+  ultrasound: { label: 'Ultraschall', color: '#567d96', wash: '#bed6e8' },
+  screening: { label: 'Freiwillige Diagnostik', color: '#88709b', wash: '#dfd1ed' },
+  laboratory: { label: 'Blut- / Zuckertests', color: '#9a722b', wash: '#ecd9a9' },
+  conditional: { label: 'Falls zutreffend', color: '#a46c69', wash: '#eccdca' },
+  preparation: { label: 'Begleitung / Vorbereitung', color: '#638568', wash: '#caddc5' },
+};
+export function carePalette(event) {
+  if (event.id.startsWith('scan-')) return CARE_PALETTES.ultrasound;
+  if (event.category === 'optional') return CARE_PALETTES.screening;
+  if (event.category === 'conditional') return CARE_PALETTES.conditional;
+  if (['diabetes', 'antibody-repeat'].includes(event.id)) return CARE_PALETTES.laboratory;
+  return CARE_PALETTES.preparation;
+}
+export function paintedCareEvents(events, date) {
+  // An open-ended diagnostic option is a possible start, not a continuous appointment.
+  return eventsOnDate(events, date).filter(event => event.type === 'care' && (!event.openEnded || event.date === date));
+}
+
+// Split each visible care interval at week boundaries, keeping overlapping intervals in separate lanes.
+// Open-ended options contribute a single start marker rather than a fictitious continuous appointment.
+export function calendarCareBands(events, dates) {
+  if (!dates.length) return [];
+  const intervals = events.filter(event => event.type === 'care')
+    .map(event => ({ event, end: event.openEnded ? event.date : event.endDate }))
+    .filter(item => item.event.date <= dates.at(-1) && item.end >= dates[0])
+    .sort((a, b) => a.event.date.localeCompare(b.event.date) || a.end.localeCompare(b.end) || a.event.id.localeCompare(b.event.id));
+  const ends = [];
+  for (const item of intervals) {
+    let lane = ends.findIndex(end => end < item.event.date);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = item.end; item.lane = lane;
+  }
+  return Array.from({ length: Math.ceil(dates.length / 7) }, (_, index) => {
+    const week = dates.slice(index * 7, index * 7 + 7), first = week[0], last = week.at(-1);
+    return { dates: week, segments: intervals.filter(item => item.event.date <= last && item.end >= first).map(item => ({
+      event: item.event, lane: item.lane,
+      startColumn: Math.max(0, dayNumber(item.event.date) - dayNumber(first)) + 1,
+      endColumn: Math.min(week.length - 1, dayNumber(item.end) - dayNumber(first)) + 2,
+      startsHere: item.event.date >= first, endsHere: item.end <= last,
+    })) };
+  });
+}

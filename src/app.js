@@ -580,7 +580,7 @@ function refreshPersonalContext() {
   }
   render();
 }
-companionUi = setupCompanion({ storage, getMode: () => state.mode, getJournal: () => state.journal, getCare: () => careUi.getData(),
+companionUi = setupCompanion({ storage, getProfile: () => state.profile, getMode: () => state.mode, getJournal: () => state.journal, getCare: () => careUi.getData(),
   getAge: date => calculatePregnancy(state.profile,today).gestationalDays + dayNumber(date)-dayNumber(today),
   canEdit: () => state.mode !== 'shared' && !syncUi?.readOnly,
   onChange() { queueSync(); refreshPersonalContext(); },
@@ -628,7 +628,8 @@ calendarUi = setupCalendar({
   getBirthDate: () => companionUi?.getData()?.birthDate,
   getCare: () => careUi.getData(),
   addAppointment: date => careUi.openAppointment(date),
-  openAppointmentNotes(id) { showAppPanel('vorsorge', true); careUi.openNote(id); },
+  openAppointmentNotes(id) { careUi.openNote(id); },
+  editAppointment(id) { const item = careUi.getData()?.appointments.find(item => item.id === id); if (item) careUi.openAppointment(item.date, item); },
   openCare() { showAppPanel('vorsorge', true); $('#personal-care-panel').scrollIntoView({ behavior: 'instant' }); },
   canEdit: () => ['local', 'session'].includes(state.mode) && !syncUi?.readOnly,
   addEntry: (date, start) => journalUi.openForDate(date, start),

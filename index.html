@@ -101,7 +101,7 @@
             <div class="calendar-month-actions">
               <button id="calendar-today" type="button" class="text-link">Heute</button>
               <button id="calendar-due" type="button" class="text-link">Zum ET</button>
-              <button id="calendar-options-open" type="button" class="text-link" aria-haspopup="dialog">Datum oder SSW finden</button>
+              <button id="calendar-options-open" type="button" class="text-link" aria-haspopup="dialog" aria-label="Datum oder SSW finden">Datum / SSW</button>
             </div>
             <p id="calendar-dating-short" class="field-hint" hidden></p>
             <p id="calendar-care-error" class="form-error" role="status" hidden>Termindaten gerade nicht lesbar. Bitte sichere deine Daten und prüfe den Bereich „Vorsorge“.</p>
@@ -114,24 +114,20 @@
             </div>
             <div class="calendar-weekdays" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
             <div id="calendar-days" class="calendar-days" role="group" aria-labelledby="calendar-month-title"></div>
-            <p class="calendar-legend">
+            <div class="calendar-key-heading"><div id="calendar-phase-summary" class="calendar-phase-summary" aria-label="Trimester in diesem Monat"></div><button id="calendar-help-toggle" type="button" class="icon-button" aria-label="Zeichen und Farben erklären" aria-expanded="false" aria-controls="calendar-help-content"><svg aria-hidden="true"><use href="#i-info"/></svg></button></div>
+            <div id="calendar-help-content" class="calendar-help-content" hidden>
+              <p>Die dezente Tagesfläche zeigt das Trimester. Schmale Bänder zeigen Vorsorgefenster; einzelne Punkte markieren den möglichen Beginn einer Untersuchung ohne festes Enddatum. Das sind keine vereinbarten Termine. Wähle einen Tag für Bedingungen und Quellen.</p>
+              <div class="calendar-trimester-legend" aria-label="Trimesterfarben"><span data-trimester="1">1. Trimester · bis 13+6</span><span data-trimester="2">2. Trimester · 14+0–27+6</span><span data-trimester="3">3. Trimester · ab 28+0</span></div>
+              <p class="calendar-legend">
               <span><b class="calendar-mark-appointment">T</b> Eigener Termin</span>
               <span><b class="calendar-mark-journal">J</b> Eintrag</span>
               <span><b class="calendar-mark-care">V</b> Vorsorgebeginn</span>
               <span><b class="calendar-mark-point">◆</b> Meilenstein</span>
             </p>
-          </section>
-          <section id="calendar-selected-card" class="calendar-selected" aria-labelledby="calendar-selected-date">
-            <header>
-              <h3 id="calendar-selected-date" tabindex="-1"></h3>
-              <p id="calendar-selected-ssw" class="calendar-selected-ssw"></p>
-            </header>
-            <ul id="calendar-day-preview" class="calendar-day-preview"></ul>
-            <div class="calendar-day-actions">
-              <button id="calendar-day-open" type="button" class="button button-outline" aria-haspopup="dialog">Tagesdetails</button>
-              <button id="calendar-week-open" type="button" class="text-link">Zur Wochenansicht</button>
             </div>
+            <div id="calendar-window-legend" class="calendar-window-legend" aria-label="Vorsorgefenster in diesem Monat"></div>
           </section>
+
         </div>
         <section id="reflection" class="calendar-week-section" aria-labelledby="reflection-title" hidden>
           <div class="calendar-week-hero">
@@ -152,6 +148,22 @@
           <div id="reflection-days" class="reflection-days" role="group" aria-label="Tage dieser Woche im Kalender öffnen"></div>
           <p class="calendar-legend"><span><b class="calendar-mark-appointment">T</b> Eigener Termin</span><span><b class="calendar-mark-care">V</b> Vorsorgebeginn</span><span><b class="calendar-mark-point">◆</b> Meilenstein</span></p>
           <button id="calendar-open-reflection" type="button" class="button button-outline">Wochenrückblick ansehen</button>
+        </section>
+        <section id="calendar-selected-card" class="calendar-selected calendar-inline-day" aria-labelledby="calendar-selected-date">
+          <header class="calendar-inline-heading"><div><h3 id="calendar-selected-date" tabindex="-1"></h3><p id="calendar-selected-ssw" class="calendar-selected-ssw"></p></div><button id="calendar-week-open" type="button" class="text-link">Zur Wochenansicht →</button></header>
+    <section class="calendar-dialog-section" aria-labelledby="calendar-appointments-title">
+      <header><h3 id="calendar-appointments-title">Termine</h3><button id="calendar-add-appointment" type="button" class="button button-outline button-compact">Termin planen</button></header>
+      <div id="calendar-day-appointments"></div>
+    </section>
+    <section class="calendar-dialog-section" aria-labelledby="calendar-day-care-title">
+      <h3 id="calendar-day-care-title">Vorsorge &amp; Meilensteine</h3><div id="calendar-day-events"></div>
+    </section>
+    <section class="calendar-dialog-section" aria-labelledby="calendar-entry-count">
+      <header><h3 id="calendar-entry-count">Einträge</h3><button id="calendar-add-entry" type="button" class="button button-outline button-compact">Eintrag hinzufügen</button></header>
+      <div id="calendar-day-journal"></div>
+      <div class="calendar-dialog-links"><button id="calendar-add-measurements" type="button" class="text-link">Messwerte eintragen</button><button id="calendar-open-journal" type="button" class="text-link">Einträge dieses Tages ansehen</button></div>
+    </section>
+    <button id="calendar-open-guide" type="button" class="text-link">Lebensmittel &amp; Aktivitäten an diesem Tag</button>
         </section>
         <details class="calendar-agenda" aria-labelledby="calendar-agenda-title">
           <summary id="calendar-agenda-title">Vorausblick ab diesem Tag</summary>
@@ -354,23 +366,6 @@
     </form>
   </dialog>
   <button id="contraction-fab" class="contraction-fab" type="button" hidden>◷ Wehen messen</button>
-  <dialog id="calendar-day-dialog" class="calendar-day-dialog" aria-labelledby="calendar-day-dialog-title">
-    <div class="dialog-heading"><h2 id="calendar-day-dialog-title">Tagesdetails</h2><button id="calendar-day-close" type="button" class="icon-button" aria-label="Tagesdetails schließen">×</button></div>
-    <p id="calendar-day-dialog-ssw" class="calendar-selected-ssw"></p>
-    <section class="calendar-dialog-section" aria-labelledby="calendar-appointments-title">
-      <header><h3 id="calendar-appointments-title">Termine</h3><button id="calendar-add-appointment" type="button" class="text-link">Termin planen</button></header>
-      <div id="calendar-day-appointments"></div>
-    </section>
-    <section class="calendar-dialog-section" aria-labelledby="calendar-day-care-title">
-      <h3 id="calendar-day-care-title">Vorsorge &amp; Meilensteine</h3><div id="calendar-day-events"></div>
-    </section>
-    <section class="calendar-dialog-section" aria-labelledby="calendar-entry-count">
-      <header><h3 id="calendar-entry-count">Einträge</h3><button id="calendar-add-entry" type="button" class="text-link">Eintrag hinzufügen</button></header>
-      <div id="calendar-day-journal"></div>
-      <div class="calendar-dialog-links"><button id="calendar-add-measurements" type="button" class="text-link">Messwerte eintragen</button><button id="calendar-open-journal" type="button" class="text-link">Einträge dieses Tages ansehen</button></div>
-    </section>
-    <button id="calendar-open-guide" type="button" class="text-link">Lebensmittel &amp; Aktivitäten an diesem Tag</button>
-  </dialog>
   <dialog id="calendar-options-dialog" class="calendar-day-dialog" aria-labelledby="calendar-options-title">
     <div class="dialog-heading"><h2 id="calendar-options-title">Suche &amp; Optionen</h2><button id="calendar-options-close" type="button" class="icon-button" aria-label="Optionen schließen">×</button></div>
     <div class="calendar-options-grid">
@@ -380,7 +375,7 @@
     <p id="calendar-error" class="form-error" role="alert" hidden></p>
     <div class="calendar-dialog-section">
       <label for="calendar-month">Monat wechseln<input id="calendar-month" type="month" min="1900-01" max="2200-12"></label>
-      <label class="checkbox-label"><input id="calendar-show-care" type="checkbox">Vorsorgezeiträume hervorheben</label>
+      <label class="checkbox-label"><input id="calendar-show-care" type="checkbox" checked>Vorsorgezeiträume hervorheben</label>
       <label class="checkbox-label"><input id="calendar-show-symptoms" type="checkbox">Symptome hervorheben</label>
       <label for="calendar-symptom">Welches Symptom?<select id="calendar-symptom"><option value="">Alle erfassten Symptome</option></select></label>
       <p class="field-hint">Hervorgehoben werden Nennungen aus deinem Journal. Die Auswahl filtert auch die Symptome in der Wochenansicht.</p>

@@ -1,12 +1,12 @@
 # Feature-Liste
 
-Stand: **20.11.2026**. Arbeitsübersicht für die nächsten Erweiterungen von bauchgefühl. Die Liste wurde vom Nutzer beauftragt; Prioritäten und Abschlusskriterien sind Vorschläge des Agenten. Begründungen und Herkunft: [AgDR-0012](agdr/0012-roadmap-und-ssw-pruefung.md).
+Stand: **03.12.2026**. Arbeitsübersicht für die nächsten Erweiterungen von bauchgefühl. Die Liste wurde vom Nutzer beauftragt; Prioritäten und Abschlusskriterien sind Vorschläge des Agenten. Begründungen und Herkunft: [AgDR-0012](agdr/0012-roadmap-und-ssw-pruefung.md).
 
 **Verbindliche Nutzeranforderung:** Alle Funktionen sind für alle kostenlos. Es gibt kein Bezahl-Premium. Neue Funktionen funktionieren offline und datensparsam; Quellen und Prüfstand werden angegeben. Für begrenztes Teilen werden Bereiche aus dem weitergegebenen Inhalt entfernt. Siehe [AgDR-0016](agdr/0016-kostenlos-offline-und-selektives-teilen.md).
 
 Checkboxen markieren abgeschlossene Features. **P1** = zuerst, **P2** = danach, **P3** = spätere Erweiterung. Die Kennungen bleiben bei einer Umpriorisierung erhalten. Ein Feature wird erst abgehakt, wenn seine Abschlusskriterien und die gemeinsamen Kriterien erfüllt sind; ein begonnener Eintrag erhält den Zusatz „In Arbeit“.
 
-**Aktueller Umsetzungsstand, mit Code und AgDRs bis 0054 abgeglichen:** F01–F06, F09, F12–F16 und F18–F23 sind umgesetzt. F07 und F17 sind teilweise umgesetzt und bleiben offen. F08, F10 und F11 sind noch nicht umgesetzt. Verbleibende Geräte-/Browserprüfungen und Veröffentlichungsgrenzen stehen in den jeweiligen AgDRs. „Umgesetzt“ beschreibt keine bestätigte Veröffentlichung oder Nutzerfreigabe.
+**Aktueller Umsetzungsstand, mit Code und AgDRs bis 0060 abgeglichen:** F01–F06, F09, F12–F16 und F18–F23 sind umgesetzt. F07 und F17 sind teilweise umgesetzt und bleiben offen. F08, F10 und F11 sind noch nicht umgesetzt. Verbleibende Geräte-/Browserprüfungen und Veröffentlichungsgrenzen stehen in den jeweiligen AgDRs. „Umgesetzt“ beschreibt keine bestätigte Veröffentlichung oder Nutzerfreigabe.
 
 ## Geklärt und bereits vorhanden
 
@@ -15,6 +15,14 @@ Checkboxen markieren abgeschlossene Features. **P1** = zuerst, **P2** = danach, 
 - [x] **F12 · Kalender, SSW-Vorausblick und Journal** — am 17.11.2026 zusätzlich vom Nutzer gewünscht und umgesetzt. Monatsansicht mit SSW je Datum, Datum-/SSW-Suche, 42 Wochen mit Datumsbereichen, Vorsorgefenster und Meilensteine; bestehende Journaleinträge direkt am Tag lesen, bearbeiten oder ergänzen. [Umfang und Prüfnachweise: AgDR-0014](agdr/0014-kalender-und-journal.md).
 - [x] **F13 · Offline-Suche zu Lebensmitteln und Aktivitäten** — 26 redaktionell belegte Einträge mit Suchbegriffen, Bereichs-/Ampelfilter, Zubereitungswahl, Bedingungen, Quellen und Prüfdatum. Kalender-Tagesbezug mit derselben Datierung; keine Freigabe für unbekannte Produkte oder allein durch einen SSW-Wechsel. [AgDR-0017](agdr/0017-lebensmittel-und-aktivitaeten.md). NDR „Tatsächlich schwanger“ ist ergänzend im Quellenbereich und mit dem geprüften Ernährungsartikel bei sechs passenden Karten verlinkt ([AgDR-0018](agdr/0018-ndr-als-ergaenzende-quelle.md)). Der Katalog ist eine erweiterbare Auswahl.
 - [x] **F14 · Datensparsame Weitergabe** — Einheitlicher verschlüsselter Teilen-Dialog mit vier Bereichen: Reise, Termine, Notizen / Fragen und Messwerte / Befinden. Vollständige Grundlage unter weiteren Datenoptionen bewusst wählbar; [AgDR-0055](agdr/0055-einheitliches-selektives-teilen.md). Journalauszug mit Zeitraum, Bereichsauswahl, einzelnen ausgelassenen Einträgen, Vorschau und offline lesbarer HTML-Datei. Keine Sync-Schlüssel im Bericht. Vollständige Geräte-Stände bleiben ausdrücklich als solche gekennzeichnet; sie werden inzwischen ohne Server bewusst weitergegeben (F17). [AgDR-0016](agdr/0016-kostenlos-offline-und-selektives-teilen.md).
+
+- [x] **Kalender-/PDF-Feedback vom 03.12.2026:** Trimesterfarben und dezente Vorsorgeflächen, Tageslisten ohne Popup, Terminbearbeitung direkt im Kalender, kompakte Aktionsgruppen und Messwertfilter. Schlichte Termin-PDF mit Stand am Termindatum und freiwillig ergänzten letzten Messwerten. [AgDR-0056](agdr/0056-kompakter-kalender-terminaktionen-und-pdf-stand.md).
+
+- [x] **Weitere Druckoptimierung:** Termintitel als eigene editierbare Überschrift, Messwerttabelle, kompakte Ausgabe ohne Schreibzeilen, zusammenhängende kurze Frageblöcke und kürzere Kalenderlegende. [AgDR-0057](agdr/0057-terminbezogenes-drucklayout-und-ruhigere-legende.md).
+
+- [x] **Ruhiger Kalender und Notizen:** Dezent abgegrenzte Tage, etwas kräftigere Trimesterflächen mit einmaliger Wechselangabe, zusammenhängende Vorsorgebänder und aufrufbare Zeichenerklärung. Notizen ohne Rahmen und doppelte Leerhinweise, mit stabilen Aktionen und kleinem Archivmenü. [AgDR-0058](agdr/0058-ruhiger-kalender-und-stabile-notizaktionen.md), Tagesflächen nachjustiert in [AgDR-0059](agdr/0059-dezente-tagesflaechen-und-staerkere-trimesterfarben.md).
+
+- [x] **Springende Terminaktionen korrigiert:** Gemeinsames ⋯-Menü für Termine, eingebettete Notizen und Fragensammlung; einheitliches Archivieren und Wiederherstellen. Feste Aktionsspalten, Kartenhöhe und Scrollposition beim Menüöffnen geprüft. [AgDR-0060](agdr/0060-einheitliche-stabile-termin-und-notizaktionen.md).
 
 ## Neu beauftragt – Kontakte, Geburt, Geräte und Übersicht
 

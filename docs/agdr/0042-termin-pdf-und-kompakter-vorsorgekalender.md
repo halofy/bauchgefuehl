@@ -8,6 +8,8 @@
 
 > Die Anordnung des Kalenders und der Zeitraum des Rückblicks wurden in [AgDR-0044](0044-kalender-mit-gemeinsamer-wochenansicht.md) weiterentwickelt.
 
+**Fortschreibung vom 03.12.2026:** [AgDR-0056](0056-kompakter-kalender-terminaktionen-und-pdf-stand.md) ersetzt den Tagesdialog durch direkte Kalenderlisten und vereinfacht den PDF-Einstieg. Terminbezogener Stand und freiwillig ergänzte Messwerte erweitern die Terminmappe. Die folgenden Angaben dokumentieren die ursprüngliche Umsetzung.
+
 ## Kontext und Herkunft
 
 Der Nutzer verlangt echte Aufzählungen aus eingegebenen Bindestrichen, einen anstehenden Termin mit ausgewählten Fragen und Platz für Antworten als PDF, zusätzliche Untersuchungs- und Pränataldiagnostikfenster, per langem Drücken erreichbare Tagesdetails sowie weniger Scrollen durch mehr aufklappbare Kalenderbereiche. Außerdem soll die SSW nicht unbegrenzt weitergezählt und der Unterschied zwischen Periodenbeginn und angezeigtem 0+0 erklärt werden.

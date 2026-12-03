@@ -79,38 +79,73 @@ export function setupPersonalCare({ storage, canEdit, getMode, onChange, onRefre
   $('care-new-note').addEventListener('click', () => openNote());
   for (const id of ['care-search', 'care-open-only', 'care-show-archived']) $(id).addEventListener('input', render);
   function formatted(text, cls) { const element = node('div', cls); element.innerHTML = formatText(text); return element; }
-  function noteCard(note) {
-    const card = node('article', 'care-note-card');
-    const appointment = data.appointments.find(item => item.id === note.appointmentId);
-    card.append(node('p', 'eyebrow', `${NOTE_KINDS[note.kind]}${note.deletedAt ? ' · ARCHIVIERT' : ''}`), formatted(note.text, 'care-note-text formatted-text'));
-    if (note.kind === 'qa') card.append(formatted(note.answer ? `Antwort:\n${note.answer}` : 'Noch keine Antwort eingetragen.', 'care-answer formatted-text'));
-    if (note.nextSteps) card.append(formatted(`Nächste Schritte:\n${note.nextSteps}`, 'care-answer formatted-text'));
-    card.append(node('p', 'care-item-meta', `${formatDate(note.date)} · ${note.discussed ? 'Besprochen' : note.kind === 'qa' ? 'Frage noch offen' : 'Noch nicht als besprochen markiert'}`));
-    card.append(node('p', 'care-item-meta', appointment ? `Termin: ${formatDate(appointment.date)}${appointment.time ? ', ' + appointment.time : ''} · ${appointment.title}${appointment.deletedAt ? ' (archiviert)' : ''}` : 'Ohne Termin · später zuordenbar'));
-    if (appointment) card.append(button('Termin im Kalender', () => openCalendar(appointment.date)));
-    if (canEdit()) {
-      if (!note.deletedAt) card.append(button('Bearbeiten', () => openNote(null, note)));
-      card.append(button(note.deletedAt ? 'Wiederherstellen' : 'Archivieren', () => void run(fresh => archiveCare(fresh, 'notes', note.id, !note.deletedAt))));
+  function closeActionMenus(except = null) {
+    for (const menu of document.querySelectorAll('.care-overflow[open]')) if (menu !== except) menu.open = false;
+  }
+  document.addEventListener('pointerdown', event => { if (!event.target.closest('.care-overflow')) closeActionMenus(); });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const menu = document.querySelector('.care-overflow[open]');
+    if (menu) { event.preventDefault(); event.stopPropagation(); closeActionMenus(); menu.querySelector('summary').focus({ preventScroll: true }); }
+  });
+  window.addEventListener('popstate', () => closeActionMenus());
+  function actionMenu(items) {
+    const menu = node('details', 'care-overflow');
+    const toggle = node('summary', '', '⋯'); toggle.setAttribute('aria-label', 'Weitere Aktionen'); toggle.title = 'Weitere Aktionen';
+    const content = node('div', 'care-overflow-content');
+    for (const { text, action, danger = false } of items) {
+      content.append(button(text, () => { closeActionMenus(); action(); }, `care-overflow-action${danger ? ' care-overflow-danger' : ''}`));
     }
+    menu.append(toggle, content);
+    menu.addEventListener('toggle', () => { if (menu.open) closeActionMenus(menu); });
+    return menu;
+  }
+  function archiveAction(collection, item) {
+    return { text: item.deletedAt ? 'Wiederherstellen' : 'Archivieren', danger: !item.deletedAt,
+      action: () => void run(fresh => archiveCare(fresh, collection, item.id, !item.deletedAt)) };
+  }
+  function noteCard(note) {
+    const card = node('article', 'care-note-card'); card.dataset.noteId = note.id;
+    const appointment = data.appointments.find(item => item.id === note.appointmentId);
+    const heading = node('header', 'care-note-heading');
+    heading.append(node('span', 'care-note-type', note.kind === 'qa' ? 'Frage' : NOTE_KINDS[note.kind]));
+    const status = note.deletedAt ? 'Archiviert' : note.discussed ? 'Besprochen' : note.kind === 'qa' ? 'Offen' : '';
+    if (status) { const badge = node('span', 'care-note-status', status); badge.dataset.status = note.deletedAt ? 'archived' : note.discussed ? 'done' : 'open'; heading.append(badge); }
+    card.append(heading, formatted(note.text, 'care-note-text formatted-text'));
+    if (note.answer) card.append(formatted(`Antwort:
+${note.answer}`, 'care-answer formatted-text'));
+    if (note.nextSteps) card.append(formatted(`Nächste Schritte:
+${note.nextSteps}`, 'care-answer formatted-text'));
+    card.append(node('p', 'care-note-meta', `Notiert ${formatDate(note.date, { month: 'short' })}`));
+    card.append(node('p', 'care-note-meta', appointment ? `Termin ${formatDate(appointment.date, { month: 'short' })}${appointment.time ? ', ' + appointment.time : ''} · ${appointment.title}${appointment.deletedAt ? ' (archiviert)' : ''}` : 'Ohne Termin · später zuordenbar'));
+    const actions = node('div', 'care-note-actions');
+    if (canEdit() && !note.deletedAt) actions.append(button('Bearbeiten', () => { closeActionMenus(); openNote(null, note); }, 'button button-soft button-compact'));
+    if (appointment) actions.append(button('Zum Termin →', () => { closeActionMenus(); openCalendar(appointment.date); }));
+    if (canEdit()) actions.append(actionMenu([archiveAction('notes', note)]));
+    card.append(actions);
     return card;
   }
   function appointmentCard(item) {
-    const card = node('article', 'appointment-card');
+    const card = node('article', 'appointment-card'); card.dataset.appointmentId = item.id;
     const notes = careCollection(data, { appointmentId: item.id });
     const open = notes.filter(note => note.kind === 'qa' && !note.discussed).length;
     card.append(node('p', 'eyebrow', `${PROVIDERS[item.provider]}${item.deletedAt ? ' · ARCHIVIERT' : ''}`), node('h4', '', item.title), node('p', 'appointment-date', `${formatDate(item.date)}${item.time ? ' · ' + item.time + ' Uhr' : ' · Uhrzeit offen'}`));
     if (item.location) card.append(node('p', 'care-item-meta', item.location));
-    card.append(node('p', 'care-item-meta', `${notes.length} Notizen · ${open} offene Fragen`));
-    const actions = node('div', 'care-card-actions'); actions.append(button('Terminmappe öffnen', () => openConversation?.(item.id)), button('Im Kalender', () => openCalendar(item.date)));
-    if (canEdit()) {
-      if (!item.deletedAt) actions.append(button('Termin bearbeiten', () => openAppointment(item.date, item)), button('Notiz / Frage ergänzen', () => openNote(item.id)));
-      actions.append(button(item.deletedAt ? 'Wiederherstellen' : 'Termin archivieren', () => void run(fresh => archiveCare(fresh, 'appointments', item.id, !item.deletedAt))));
-    }
+    const noteOverview = node('div', 'care-note-overview');
+    noteOverview.append(node('p', 'care-item-meta', `${notes.length} ${notes.length === 1 ? 'Notiz' : 'Notizen'} · ${open} ${open === 1 ? 'offene Frage' : 'offene Fragen'}`));
+    if (canEdit() && !item.deletedAt) noteOverview.append(button('Frage / Notiz', () => openNote(item.id), 'button button-soft button-compact'));
+    card.append(noteOverview);
+    const actions = node('div', 'appointment-main-actions care-appointment-actions');
+    actions.append(button('Terminmappe', () => openConversation?.(item.id), 'button button-primary button-compact'));
+    if (canEdit() && !item.deletedAt) actions.append(button('Bearbeiten', () => openAppointment(item.date, item), 'button button-soft button-compact'));
+    const menuItems = [{ text: 'Im Kalender öffnen', action: () => openCalendar(item.date) }];
+    if (canEdit()) menuItems.push(archiveAction('appointments', item));
+    actions.append(actionMenu(menuItems));
     card.append(actions);
     if (!item.deletedAt) {
       const hints = node('aside', 'knowledge-hints');
       knowledgeHints?.(hints, item);
-      card.append(hints);
+      const knowledge = node('details', 'appointment-knowledge'); knowledge.append(node('summary', '', 'Wissen zu diesem Termin'), hints); card.append(knowledge);
     }
     if (notes.length) { const details = document.createElement('details'); details.className = 'appointment-notes'; details.append(node('summary', '', `Notizen & Antworten (${notes.length})`)); for (const note of notes) details.append(noteCard(note)); card.append(details); }
     return card;

@@ -141,3 +141,46 @@ test('timeline stays stable on a new day and calendar projection does not modify
   timelineEvents(timeline); monthDays('2027-04'); dateForSsw(timeline, '40+0');
   assert.equal(JSON.stringify(period), before);
 });
+
+test('trimester accents follow existing 14+0 and 28+0 boundaries and stop before / after pregnancy', async () => {
+  const { trimesterOnDate } = await import('../src/calendar.js');
+  const t = { start:'2026-01-01' };
+  for (const [age, expected] of [[-1,null],[0,1],[97,1],[98,2],[195,2],[196,3],[293,3],[294,null]]) assert.equal(trimesterOnDate(t,addDays(t.start,age)),expected);
+  assert.equal(trimesterOnDate(t,'2026-04-10','2026-04-09'),null);
+});
+test('care backgrounds distinguish finite windows from open-ended possible starts and retain overlapping windows', async () => {
+  const { paintedCareEvents, carePalette } = await import('../src/calendar.js');
+  const events=[{id:'scan-1',type:'care',date:'2026-12-01',endDate:'2026-12-20'},{id:'first-trimester',category:'optional',type:'care',date:'2026-12-02',endDate:'2026-12-15'},{id:'nipt',type:'care',openEnded:true,date:'2026-12-01',endDate:'2027-06-01'}];
+  assert.deepEqual(paintedCareEvents(events,'2026-12-01').map(e=>e.id),['scan-1','nipt']);
+  assert.deepEqual(paintedCareEvents(events,'2026-12-03').map(e=>e.id),['scan-1','first-trimester']);
+  assert.notEqual(carePalette(events[0]).color,carePalette(events[1]).color);
+});
+
+test('care bands cross week and year boundaries continuously and separate overlapping windows', async () => {
+  const { calendarCareBands } = await import('../src/calendar.js');
+  const dates = monthDays('2027-01').slice(0,35);
+  const events = [
+    {id:'synthetic-long',type:'care',date:'2026-12-20',endDate:'2027-01-10'},
+    {id:'synthetic-overlap',type:'care',date:'2027-01-01',endDate:'2027-01-04'},
+    {id:'synthetic-next',type:'care',date:'2027-01-11',endDate:'2027-01-14'},
+    {id:'synthetic-point',type:'point',date:'2027-01-01',endDate:'2027-01-01'},
+  ];
+  const before=JSON.stringify(events),weeks=calendarCareBands(events,dates);
+  const first=weeks[0].segments.find(s=>s.event.id==='synthetic-long');
+  assert.deepEqual([first.startColumn,first.endColumn,first.startsHere,first.endsHere],[1,8,false,false]);
+  const next=weeks[1].segments.find(s=>s.event.id==='synthetic-long');
+  assert.deepEqual([next.startColumn,next.endColumn,next.lane,next.endsHere],[1,8,first.lane,true]);
+  const overlap=weeks[0].segments.find(s=>s.event.id==='synthetic-overlap');
+  assert.notEqual(overlap.lane,first.lane);assert.deepEqual([overlap.startColumn,overlap.endColumn],[5,8]);
+  assert.equal(weeks[2].segments.find(s=>s.event.id==='synthetic-next').lane,first.lane);
+  assert.ok(weeks.every(w=>w.segments.every(s=>s.event.type==='care')));
+  assert.equal(JSON.stringify(events),before);
+});
+test('open-ended care contributes only a start point; disabled care keeps all calendar dates', async () => {
+  const { calendarCareBands } = await import('../src/calendar.js');
+  const dates=monthDays('2027-01').slice(0,35);
+  const weeks=calendarCareBands([{id:'synthetic-possible',type:'care',openEnded:true,date:'2027-01-06',endDate:'2027-07-01'}],dates);
+  const segments=weeks.flatMap(w=>w.segments);assert.equal(segments.length,1);
+  assert.deepEqual([segments[0].startColumn,segments[0].endColumn,segments[0].startsHere,segments[0].endsHere],[3,4,true,true]);
+  const empty=calendarCareBands([],dates);assert.deepEqual(empty.flatMap(w=>w.dates),dates);assert.equal(empty.flatMap(w=>w.segments).length,0);
+});
